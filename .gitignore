@@ -1,0 +1,10 @@
+# CMake build trees
+/build/
+/build-*/
+
+# Ignore insturctions :)
+/assignment/readme-cpp.md
+
+# Runtime output (client binaries)
+/bin/
+
