@@ -23,18 +23,13 @@ Client binaries are written to `bin/`.
 ## Build and test
 
 ```
-make              # build everything and run all tests
+make              # build everything and run all tests (no sanitizers)
 make client1      # build client1 only
 make run-client1  # build and run client1
-make test         # build everything and run all tests
-make clean
-```
-
-The same works directly through CMake:
-
-```
-cmake -S . -B build -DCMAKE_CXX_COMPILER=g++-14
-cmake --build build
-ctest --test-dir build --output-on-failure
+make test         # build everything and run all tests (no sanitizers)
+make test-asan    # unit tests under AddressSanitizer + UBSan + LeakSanitizer
+make test-tsan    # unit tests under ThreadSanitizer + UBSan
+make check        # plain + ASan + TSan suites
+make clean        # remove build trees and ./bin
 ```
 

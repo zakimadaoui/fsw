@@ -2,6 +2,9 @@
 /build/
 /build-*/
 
+# Local CMake preset overrides
+/CMakeUserPresets.json
+
 # Ignore insturctions :)
 /assignment/readme-cpp.md
 

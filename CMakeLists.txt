@@ -47,21 +47,58 @@ target_compile_options(project_options INTERFACE
 target_link_options(project_options INTERFACE -fstack-protector-strong)
 
 # ---------------------------------------------------------------------------
+# Sanitizers
+# ---------------------------------------------------------------------------
+# Opt-in. Presets in CMakePresets.json select the supported combinations:
+#   default -> none, asan -> address;undefined, tsan -> thread;undefined
+set(SANITIZERS "" CACHE STRING
+    "Sanitizers to enable, e.g. 'address;undefined' or 'thread;undefined'")
+
+add_library(project_sanitizers INTERFACE)
+
+if(SANITIZERS)
+    # The compiler expects a comma-separated list.
+    string(JOIN "," _sanitizer_list ${SANITIZERS})
+
+    target_compile_options(project_sanitizers INTERFACE
+        -fsanitize=${_sanitizer_list}
+        -fno-sanitize-recover=all # makes the test fail instead of only printing a diagnostic.
+        -fno-omit-frame-pointer
+        -g
+    )
+    target_link_options(project_sanitizers INTERFACE
+        -fsanitize=${_sanitizer_list}
+    )
+endif()
+
+# Optional command prefix for test executables (e.g. "setarch;-R").
+set(TEST_WRAPPER "" CACHE STRING
+    "Optional prefix command used to invoke test executables")
+
+# ---------------------------------------------------------------------------
 # Libraries
 # ---------------------------------------------------------------------------
 add_library(tcp_reader STATIC
     src/tcp_reader/tcp_reader.cpp
 )
 target_include_directories(tcp_reader PUBLIC "${CMAKE_SOURCE_DIR}/include")
-target_link_libraries(tcp_reader PRIVATE project_options)
+target_link_libraries(tcp_reader PRIVATE project_options project_sanitizers)
 
 # ---------------------------------------------------------------------------
 # Binaries
 # ---------------------------------------------------------------------------
+# Instrumented builds keep their binaries inside their own build tree
+# the ./bin folder in the sources is for plain builds only
+if(SANITIZERS)
+    set(CLIENT_OUTPUT_DIR "${CMAKE_BINARY_DIR}/bin")
+else()
+    set(CLIENT_OUTPUT_DIR "${CMAKE_SOURCE_DIR}/bin")
+endif()
+
 add_executable(client1 src/client1/main.cpp)
-target_link_libraries(client1 PRIVATE tcp_reader project_options)
+target_link_libraries(client1 PRIVATE tcp_reader project_options project_sanitizers)
 set_target_properties(client1 PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin"
+    RUNTIME_OUTPUT_DIRECTORY "${CLIENT_OUTPUT_DIR}"
 )
 
 # ---------------------------------------------------------------------------
@@ -74,6 +111,10 @@ add_executable(proj_tests
     tests/test_tcp_reader.cpp
 )
 target_include_directories(proj_tests PRIVATE "${CMAKE_SOURCE_DIR}/include")
-target_link_libraries(proj_tests PRIVATE tcp_reader project_options)
+target_link_libraries(proj_tests PRIVATE tcp_reader project_options project_sanitizers)
 
-add_test(NAME proj_tests COMMAND proj_tests)
+if(TEST_WRAPPER)
+    add_test(NAME proj_tests COMMAND ${TEST_WRAPPER} $<TARGET_FILE:proj_tests>)
+else()
+    add_test(NAME proj_tests COMMAND proj_tests)
+endif()
