@@ -13,6 +13,7 @@ int main()
     if (!res.has_value())
     {
         std::println(stderr, "Failed to start client: {}", res.error());
+        return 1;
     }
 
     reader.wait();
