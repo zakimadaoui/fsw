@@ -78,12 +78,24 @@ set(TEST_WRAPPER "" CACHE STRING
 # ---------------------------------------------------------------------------
 # Libraries
 # ---------------------------------------------------------------------------
+find_package(Threads REQUIRED)
+
 add_library(tcp_reader STATIC
     src/tcp_reader/tcp_reader.cpp
     src/tcp_reader/tcp_reader_state.cpp
 )
 target_include_directories(tcp_reader PUBLIC "${CMAKE_SOURCE_DIR}/include")
-target_link_libraries(tcp_reader PRIVATE project_options project_sanitizers)
+target_link_libraries(tcp_reader
+    PUBLIC Threads::Threads
+    PRIVATE project_options project_sanitizers
+)
+
+# Test-only helper: a small loopback TCP server used by the unit tests.
+add_library(mock_server STATIC
+    src/mock/mock_server.cpp
+)
+target_include_directories(mock_server PUBLIC "${CMAKE_SOURCE_DIR}/include")
+target_link_libraries(mock_server PRIVATE project_options project_sanitizers)
 
 # ---------------------------------------------------------------------------
 # Binaries
@@ -112,8 +124,14 @@ add_executable(proj_tests
     tests/test_tcp_reader.cpp
     tests/test_tcp_reader_state.cpp
 )
-target_include_directories(proj_tests PRIVATE "${CMAKE_SOURCE_DIR}/include")
-target_link_libraries(proj_tests PRIVATE tcp_reader project_options project_sanitizers)
+target_include_directories(proj_tests
+    PRIVATE
+        "${CMAKE_SOURCE_DIR}/include"
+        "${CMAKE_SOURCE_DIR}/src/tcp_reader"
+)
+target_link_libraries(proj_tests
+    PRIVATE tcp_reader mock_server project_options project_sanitizers
+)
 
 if(TEST_WRAPPER)
     add_test(NAME proj_tests COMMAND ${TEST_WRAPPER} $<TARGET_FILE:proj_tests>)

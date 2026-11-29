@@ -12,8 +12,10 @@ For now this is a C++23 project. Requires CMake >= 3.20 and GCC >= 14 (`g++-14`)
 
 ```
 include/tcp_reader/   public headers of the tcp_reader library
+include/mock/         test-only loopback TCP server
 include/test/         tiny unit test framework
 src/tcp_reader/       library sources
+src/mock/             test-only loopback TCP server implementation
 src/client1/          client1 entry point
 tests/                unit tests
 ```
@@ -49,3 +51,5 @@ TBA
     - 3 producer threads, they connect to one of the server's TCP ports, read values, and keep track (produce) of the latest output value.
     - One consumer thread that runs at intervals specified by the user. Consumes the most recent output from each thread and collect to a snapshot and triggers a callback that consumes the snapshot. Callback implementation can decide to print, send message to server ..etc. 
     - Isolate state handling (TcpReaderState) from thread orchestration (TcpReader), allowing safer state sharing accross worker threads.
+
+- Implement a MockServer for for enabling easier testing of client related functionality

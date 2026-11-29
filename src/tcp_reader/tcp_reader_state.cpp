@@ -64,7 +64,7 @@ namespace tcp_reader::detail
 
     std::uint16_t TcpReaderState::port(std::size_t index) const
     {
-        return ports_[index];
+        return ports_[normalize_index(index)];
     }
 
     bool TcpReaderState::has_callback() const
@@ -126,7 +126,7 @@ namespace tcp_reader::detail
         }
 
         const std::lock_guard lock(values_mutex_);
-        latest_values_[index] = Value{parsed, std::string(line)};
+        latest_values_[normalize_index(index)] = Value{parsed, std::string(line)};
     }
 
     CombinedOutputs TcpReaderState::take_snapshot()
@@ -158,6 +158,13 @@ namespace tcp_reader::detail
     {
         const std::lock_guard lock(errors_mutex_);
         return runtime_errors_;
+    }
+
+    std::size_t TcpReaderState::normalize_index(std::size_t index)
+    {
+        // Not the most appropriate handling for out of bound index
+        // TODO: make this an error or produce an optional instead
+        return index % static_cast<std::size_t>(max_ports);
     }
 
     std::uint64_t TcpReaderState::now_ms()

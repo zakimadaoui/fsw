@@ -74,6 +74,7 @@ namespace tcp_reader::detail
         [[nodiscard]] std::vector<std::string> errors() const;
 
     private:
+        [[nodiscard]] static std::size_t normalize_index(std::size_t index);
         [[nodiscard]] static std::uint64_t now_ms();
 
         std::chrono::milliseconds callback_period_;

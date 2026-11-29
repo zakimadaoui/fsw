@@ -126,6 +126,33 @@ TEST_CASE(state_preserves_the_received_text)
     ASSERT(snapshot.out1->text == "1.50");
 }
 
+TEST_CASE(state_wraps_out_of_range_indexes)
+{
+    TcpReaderState state = make_state();
+
+    ASSERT(state.port(0) == 4001);
+    ASSERT(state.port(3) == 4001);
+    ASSERT(state.port(4) == 4002);
+    ASSERT(state.port(5) == 4003);
+    ASSERT(state.port(6) == 4001);
+
+    state.handle_line(3, "1.0"); // wraps to port 0
+    state.handle_line(4, "2.0"); // wraps to port 1
+    state.handle_line(5, "3.0"); // wraps to port 2
+    state.handle_line(6, "4.0"); // wraps to port 0 and replaces 1.0
+
+    const CombinedOutputs snapshot = state.take_snapshot();
+    ASSERT(snapshot.out1.has_value());
+    ASSERT(snapshot.out1->parsed == 4.0);
+    ASSERT(snapshot.out1->text == "4.0");
+    ASSERT(snapshot.out2.has_value());
+    ASSERT(snapshot.out2->parsed == 2.0);
+    ASSERT(snapshot.out2->text == "2.0");
+    ASSERT(snapshot.out3.has_value());
+    ASSERT(snapshot.out3->parsed == 3.0);
+    ASSERT(snapshot.out3->text == "3.0");
+}
+
 TEST_CASE(state_prepare_start_discards_pending_values)
 {
     TcpReaderState state = make_state();
