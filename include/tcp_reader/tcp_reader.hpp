@@ -1,23 +1,110 @@
 #pragma once
 
-#include <cstddef>
+#include <array>
+#include <atomic>
+#include <chrono>
 #include <cstdint>
-#include <string_view>
-#include <sys/types.h>
+#include <expected>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <thread>
+#include <vector>
 
-namespace tcp_reader {
+namespace tcp_reader
+{
     constexpr int max_ports = 3;
-class TcpReader {
-public:
-    TcpReader() noexcept = default;
-    ~TcpReader();
 
-    TcpReader(const TcpReader&) = delete;
-    TcpReader& operator=(const TcpReader&) = delete;
+    namespace detail
+    {
+        class TcpReaderState;
+    } // namespace detail
 
-    TcpReader(TcpReader&& other) noexcept;
-    TcpReader& operator=(TcpReader&& other) noexcept;
+    // Snapshot of the three server outputs
+    struct CombinedOutputs
+    {
+        // Valid value received from server's TCP port.
+        struct Value
+        {
+            double parsed;
+            std::string text;
+        };
 
-};
+        std::uint64_t timestamp_ms;
+        std::optional<Value> out1;
+        std::optional<Value> out2;
+        std::optional<Value> out3;
+
+        // Serializes to a single-line JSON object. Missing values are represented by "--".
+        // e.g.{"timestamp": 1709286246830, "out1": "-4.8", "out2": "8.0", "out3": "--"}
+        [[nodiscard]] std::string to_json() const;
+    };
+
+    class TcpReader
+    {
+    public:
+        using Callback = std::function<void(const CombinedOutputs &)>;
+        using Ports = std::array<std::uint16_t, max_ports>;
+
+        // Instantiates a `TcpReader` which reads from `Ports` and triggers a callback
+        // at fixed intervals with a snapshot of the read values.
+        //
+        // `callback_period` is the fixed-rate period at which the `callback` is triggered.
+        //  Use start() to start the background threads that read from ports 4001,4002,4003
+        TcpReader(std::chrono::milliseconds callback_period, Callback callback);
+
+        // Instantiates a `TcpReader` which reads from `Ports` and triggers a callback
+        // at fixed intervals with a snapshot of the read values.
+        //
+        // `callback_period` is the fixed-rate period at which the `callback` is triggered.
+        //  Use start() to start the background threads that read from `ports`
+        TcpReader(std::chrono::milliseconds callback_period,
+                  Callback callback,
+                  Ports ports);
+
+        ~TcpReader();
+
+        TcpReader(const TcpReader &) = delete;
+        TcpReader &operator=(const TcpReader &) = delete;
+        TcpReader(TcpReader &&) = delete;
+        TcpReader &operator=(TcpReader &&) = delete;
+
+        // Connects to all the TCP ports specified during construction,
+        // then starts three reader threads and one callback thread.
+        //
+        // This function returns with an error in the case of a failure to to connect
+        // to any of the TCP ports.
+        //
+        // Callback timing: the callback runs on a fixed-rate schedule derived from
+        // a steady clock. The execution time of the callback counts towards the
+        // wait for the next tick.
+        [[nodiscard]] std::expected<void, std::string> start();
+
+        // Requests all threads to stop, wakes blocked socket reads, and joins every join handler.
+        void stop();
+        void wait();
+
+        // Runtime ( post start() ) failures such as a peer closing a connection.
+        [[nodiscard]] std::vector<std::string> runtime_errors() const;
+
+        // Tells whether the backround threads have been started or no
+        [[nodiscard]] bool running() const;
+
+    private:
+        // Shared with the worker threads. Kept behind a shared_ptr so the
+        // threads never capture the TcpReader instance itself.
+        std::shared_ptr<detail::TcpReaderState> state_;
+
+        // Every std::thread owned by the class.
+        std::vector<std::thread> join_handlers_;
+
+        // Guards start()/stop() and the thread list lifecycle.
+        mutable std::mutex lifecycle_mutex_;
+
+        // Keeps track whether the reader is already running
+        std::atomic<bool> running_{false};
+    };
 
 } // namespace tcp_reader

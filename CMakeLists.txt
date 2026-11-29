@@ -121,6 +121,7 @@ enable_testing()
 
 add_executable(proj_tests
     tests/main.cpp
+    tests/test_serialization.cpp
     tests/test_tcp_reader.cpp
     tests/test_tcp_reader_state.cpp
 )
