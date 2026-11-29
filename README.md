@@ -62,3 +62,5 @@ python3 scripts/plot_tcp.py 4001 --host 127.0.0.1 --window 30 # window in second
     - Isolate state handling (TcpReaderState) from thread orchestration (TcpReader), allowing safer state sharing accross worker threads.
 
 - Implement a MockServer for for enabling easier testing of client related functionality
+
+- Task 2 does not give the object and property values for frequency and amplitude. So, one way to determine was using brute force. A python script `scripts/bruteforce.py` in compbination with running the server with this command `docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-homework | grep -v "o such"`. Provides all missing information
