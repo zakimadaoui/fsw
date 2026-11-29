@@ -80,6 +80,7 @@ set(TEST_WRAPPER "" CACHE STRING
 # ---------------------------------------------------------------------------
 add_library(tcp_reader STATIC
     src/tcp_reader/tcp_reader.cpp
+    src/tcp_reader/tcp_reader_state.cpp
 )
 target_include_directories(tcp_reader PUBLIC "${CMAKE_SOURCE_DIR}/include")
 target_link_libraries(tcp_reader PRIVATE project_options project_sanitizers)
@@ -109,6 +110,7 @@ enable_testing()
 add_executable(proj_tests
     tests/main.cpp
     tests/test_tcp_reader.cpp
+    tests/test_tcp_reader_state.cpp
 )
 target_include_directories(proj_tests PRIVATE "${CMAKE_SOURCE_DIR}/include")
 target_link_libraries(proj_tests PRIVATE tcp_reader project_options project_sanitizers)

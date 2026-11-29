@@ -6,7 +6,7 @@
 #include <sys/types.h>
 
 namespace tcp_reader {
-
+    constexpr int max_ports = 3;
 class TcpReader {
 public:
     TcpReader() noexcept = default;

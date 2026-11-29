@@ -33,3 +33,19 @@ make check        # plain + ASan + TSan suites
 make clean        # remove build trees and ./bin
 ```
 
+## Answers
+
+What are the frequencies, amplitues and shapes you see on the server outputs?
+TBA
+
+
+## Design decisions
+- Use c++23 which has types like std::expected and std::optional and good ranges support.
+
+- Setup some testing infra, with possibility to use some sanitizers. Also use strict compiler flags for builds. This provides a decent harness for AI-assisted development. 
+
+- tcp_reader library, contains shared logic for reading from mutltiple tcp ports and performing an action on the most recent reads each interval. Used for both task 1 and 2.
+    - Split to 4 actors/tasks
+    - 3 producer threads, they connect to one of the server's TCP ports, read values, and keep track (produce) of the latest output value.
+    - One consumer thread that runs at intervals specified by the user. Consumes the most recent output from each thread and collect to a snapshot and triggers a callback that consumes the snapshot. Callback implementation can decide to print, send message to server ..etc. 
+    - Isolate state handling (TcpReaderState) from thread orchestration (TcpReader), allowing safer state sharing accross worker threads.
