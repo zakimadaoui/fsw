@@ -3,10 +3,12 @@
 
 #include "tcp_reader/tcp_reader.hpp"
 
+using namespace std::chrono_literals;
+
 int main()
 {
 
-    tcp_reader::TcpReader reader(std::chrono::milliseconds(100), [](const tcp_reader::CombinedOutputs &snapshot)
+    tcp_reader::TcpReader reader(100ms, [](const tcp_reader::CombinedOutputs &snapshot)
                                  { std::println("{}", snapshot.to_json()); });
 
     auto res = reader.start();

@@ -120,6 +120,15 @@ set_target_properties(client1 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CLIENT_OUTPUT_DIR}"
 )
 
+add_executable(client2
+    src/client2/main.cpp
+    src/client2/snapshot_consumer.cpp
+)
+target_link_libraries(client2 PRIVATE tcp_reader control_channel project_options project_sanitizers)
+set_target_properties(client2 PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CLIENT_OUTPUT_DIR}"
+)
+
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------

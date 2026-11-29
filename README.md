@@ -19,6 +19,7 @@ src/control_channel/  control_channel library sources
 src/tcp_reader/       library sources
 src/mock/             test-only loopback TCP server implementation
 src/client1/          client1 entry point
+src/client2/          client2 entry point
 tests/                unit tests
 ```
 
@@ -68,3 +69,5 @@ python3 scripts/plot_tcp.py 4001 --host 127.0.0.1 --window 30 # window in second
 - Task 2 does not give the object and property values for frequency and amplitude. So, one way to determine was using brute force. A python script `scripts/bruteforce.py` in compbination with running the server with this command `docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-homework | grep -v "o such"`. Provides all missing information
 
 - Control channel protocol is contained in a `control_channel` library which provides a ControlMessage type which can be constructed using a ControlMessage::Builder. The build will validate the fields provided to build the message before constructing the ControlMessage instance.
+
+- Client2 reuses the same `tcp_reader` library, the callback this time is implemented as a stateful functor which also monitor the value of out3 going below/above a threashold and react to it by sending messages to the server's UDP 4000 port.

@@ -2,7 +2,9 @@
 #
 #   make              build everything and run all tests (plain build)
 #   make client1      build client1 (and its dependencies) only
+#   make client2      build client1 (and its dependencies) only
 #   make run-client1  build and run client1
+#   make run-client2  build and run client2
 #   make test         build everything and run all tests (plain build)
 #   make test-asan    run the unit tests under ASan + UBSan + LSan
 #   make test-tsan    run the unit tests under TSan + UBSan
@@ -32,6 +34,12 @@ client1: configure
 
 run-client1: client1
 	./bin/client1
+
+client2: configure
+	$(CMAKE) --build --preset $(PRESET) --target client2
+
+run-client2: client2
+	./bin/client2
 
 test: build
 	ctest --preset $(PRESET)
