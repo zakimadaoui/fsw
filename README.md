@@ -11,9 +11,11 @@ For now this is a C++23 project. Requires CMake >= 3.20 and GCC >= 14 (`g++-14`)
 ## Layout
 
 ```
+include/control_channel/  public headers of the control_channel library
 include/tcp_reader/   public headers of the tcp_reader library
 include/mock/         test-only loopback TCP server
 include/test/         tiny unit test framework
+src/control_channel/  control_channel library sources
 src/tcp_reader/       library sources
 src/mock/             test-only loopback TCP server implementation
 src/client1/          client1 entry point
@@ -64,3 +66,5 @@ python3 scripts/plot_tcp.py 4001 --host 127.0.0.1 --window 30 # window in second
 - Implement a MockServer for for enabling easier testing of client related functionality
 
 - Task 2 does not give the object and property values for frequency and amplitude. So, one way to determine was using brute force. A python script `scripts/bruteforce.py` in compbination with running the server with this command `docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-homework | grep -v "o such"`. Provides all missing information
+
+- Control channel protocol is contained in a `control_channel` library which provides a ControlMessage type which can be constructed using a ControlMessage::Builder. The build will validate the fields provided to build the message before constructing the ControlMessage instance.

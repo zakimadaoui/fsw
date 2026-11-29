@@ -90,6 +90,12 @@ target_link_libraries(tcp_reader
     PRIVATE project_options project_sanitizers
 )
 
+add_library(control_channel STATIC
+    src/control_channel/control_message.cpp
+)
+target_include_directories(control_channel PUBLIC "${CMAKE_SOURCE_DIR}/include")
+target_link_libraries(control_channel PRIVATE project_options project_sanitizers)
+
 # Test-only helper: a small loopback TCP server used by the unit tests.
 add_library(mock_server STATIC
     src/mock/mock_server.cpp
@@ -121,6 +127,7 @@ enable_testing()
 
 add_executable(proj_tests
     tests/main.cpp
+    tests/test_control_message.cpp
     tests/test_serialization.cpp
     tests/test_tcp_reader.cpp
     tests/test_tcp_reader_state.cpp
@@ -131,7 +138,7 @@ target_include_directories(proj_tests
         "${CMAKE_SOURCE_DIR}/src/tcp_reader"
 )
 target_link_libraries(proj_tests
-    PRIVATE tcp_reader mock_server project_options project_sanitizers
+    PRIVATE control_channel tcp_reader mock_server project_options project_sanitizers
 )
 
 if(TEST_WRAPPER)
