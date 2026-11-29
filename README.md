@@ -37,9 +37,18 @@ make clean        # remove build trees and ./bin
 
 ## Answers
 
-What are the frequencies, amplitues and shapes you see on the server outputs?
-TBA
+Q: What are the frequencies, amplitues and shapes you see on the server outputs?
+On port 4001: the frequency is 0.5 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Sinusoidale
+On port 4002: the frequency is 0.25 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Triangular
+On port 4003: the frequency is variable (~0.111 to ~0.5 Hz), Peak amplitude is 5, shape is Square
 
+An visualization script can be used to view the waveforms and approximate frequency calculated at runtime. 
+```bash
+# on one terminal
+docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-homework
+# on another terminal
+python3 scripts/plot_tcp.py 4001 --host 127.0.0.1 --window 30 # window in seconds
+```
 
 ## Design decisions
 - Use c++23 which has types like std::expected and std::optional and good ranges support.
