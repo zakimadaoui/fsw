@@ -50,9 +50,9 @@ target_link_options(project_options INTERFACE -fstack-protector-strong)
 # Sanitizers
 # ---------------------------------------------------------------------------
 # Opt-in. Presets in CMakePresets.json select the supported combinations:
-#   default -> none, asan -> address;undefined, tsan -> thread;undefined
+#   default -> none, asan -> address;undefined, tsan -> thread
 set(SANITIZERS "" CACHE STRING
-    "Sanitizers to enable, e.g. 'address;undefined' or 'thread;undefined'")
+    "Sanitizers to enable, e.g. 'address;undefined' or 'thread'")
 
 add_library(project_sanitizers INTERFACE)
 

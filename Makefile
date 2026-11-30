@@ -7,7 +7,7 @@
 #   make run-client2  build and run client2
 #   make test         build everything and run all tests (plain build)
 #   make test-asan    run the unit tests under ASan + UBSan + LSan
-#   make test-tsan    run the unit tests under TSan + UBSan
+#   make test-tsan    run the unit tests under TSan
 #   make check        run the plain, ASan and TSan test suites
 #   make docker       build the dev container and open a shell in it
 #   make clean        remove all build trees and ./bin

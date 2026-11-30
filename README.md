@@ -88,7 +88,7 @@ make client1      # build client1 only
 make run-client1  # build and run client1
 make test         # build everything and run all tests (no sanitizers)
 make test-asan    # unit tests under AddressSanitizer + UBSan + LeakSanitizer
-make test-tsan    # unit tests under ThreadSanitizer + UBSan
+make test-tsan    # unit tests under ThreadSanitizer
 make check        # plain + ASan + TSan suites
 make docker       # build the dev container image and open a shell in it
 make clean        # remove build trees and ./bin

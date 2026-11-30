@@ -34,11 +34,11 @@
     },
     {
       "name": "tsan",
-      "displayName": "ThreadSanitizer + UndefinedBehaviorSanitizer",
+      "displayName": "ThreadSanitizer",
       "inherits": "base",
       "binaryDir": "${sourceDir}/build-tsan",
       "cacheVariables": {
-        "SANITIZERS": "thread;undefined",
+        "SANITIZERS": "thread",
         "TEST_WRAPPER": "setarch;-R"
       }
     }
@@ -83,8 +83,7 @@
         "outputOnFailure": true
       },
       "environment": {
-        "TSAN_OPTIONS": "halt_on_error=1:second_deadlock_stack=1",
-        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+        "TSAN_OPTIONS": "halt_on_error=1:second_deadlock_stack=1"
       }
     }
   ]
