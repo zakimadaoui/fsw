@@ -92,7 +92,8 @@ namespace tcp_reader
         TcpReader &operator=(TcpReader &&) = delete;
 
         // Connects to all the TCP ports specified during construction,
-        // then starts three reader threads and one callback thread.
+        // then starts one thread that polls all connections and one thread
+        // which executes a callback at a given interval
         //
         // This function returns with an error in the case of a failure to to connect
         // to any of the TCP ports.

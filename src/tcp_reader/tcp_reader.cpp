@@ -11,6 +11,7 @@
 #include <format>
 #include <memory>
 #include <netinet/in.h>
+#include <poll.h>
 #include <string>
 #include <string_view>
 #include <sys/socket.h>
@@ -93,56 +94,132 @@ namespace tcp_reader
             }
         }
 
-        void reader_loop(std::shared_ptr<detail::TcpReaderState> state,
-                         std::size_t index,
-                         int socket)
+        // Receives whatever is currently available on one port and records any
+        // complete lines into the shared state. Returns false on a fatal error,
+        // which has already been recorded.
+        [[nodiscard]] bool receive_available(
+            const std::shared_ptr<detail::TcpReaderState> &state,
+            std::size_t index,
+            std::string &buffer,
+            std::array<char, max_receive_bytes> &chunk)
         {
-            std::string buffer;
-            std::array<char, max_receive_bytes> chunk;
+            const int socket = state->socket(index);
+            const ssize_t received =
+                ::recv(socket, chunk.data(), chunk.size(), 0);
 
-            while (!state->stop_requested())
+            if (received > 0)
             {
-                // Do not receive more data until we have more capacity in receive buffer
+                buffer.append(chunk.data(), static_cast<std::size_t>(received));
+                process_buffer(state, index, buffer);
+
+                // The buffer only holds an incomplete trailing line. If that
+                // single line grows past the cap, drop it instead of letting
+                // the receive buffer grow without bound.
                 if (buffer.size() > max_receive_buffer_size)
                 {
-                    process_buffer(state, index, buffer);
-                    continue;
+                    buffer.clear();
                 }
+                return true;
+            }
 
-                const ssize_t received =
-                    ::recv(socket, chunk.data(), chunk.size(), 0);
-
-                if (received > 0)
-                {
-                    buffer.append(chunk.data(),
-                                  static_cast<std::size_t>(received));
-                    process_buffer(state, index, buffer);
-                    continue;
-                }
-
-                // If there are no more bytes to receive and user hasn't issued
-                // a stop request then the server is down and we need to bail.
-                if (received == 0 && errno != EINTR && !state->stop_requested())
+            if (received == 0)
+            {
+                // Peer closed the connection. If a stop was requested this is
+                // the expected wake-up from shutdown().
+                if (!state->stop_requested())
                 {
                     state->record_runtime_error(std::format(
                         "port {}: connection closed by peer",
                         state->port(index)));
+                }
+                return false;
+            }
+
+            if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
+            {
+                return true;
+            }
+
+            if (!state->stop_requested())
+            {
+                state->record_runtime_error(
+                    std::format("port {}: recv() failed: {}",
+                                state->port(index),
+                                error_message(errno)));
+            }
+            return false;
+        }
+
+        // Single producer thread: waits for any of the TCP connections to
+        // become readable and drains the ready ones into the shared state.
+        void poll_loop(std::shared_ptr<detail::TcpReaderState> state)
+        {
+            std::array<pollfd, max_ports> fds{};
+            for (std::size_t i = 0; i < max_ports; ++i)
+            {
+                fds[i].fd = state->socket(i);
+                fds[i].events = POLLIN;
+                fds[i].revents = 0;
+            }
+
+            std::array<std::string, max_ports> buffers{};
+            std::array<char, max_receive_bytes> chunk{};
+
+            while (!state->stop_requested())
+            {
+                const int ready = ::poll(fds.data(),
+                                         static_cast<nfds_t>(fds.size()),
+                                         -1);
+                if (ready < 0)
+                {
+                    if (errno == EINTR)
+                    {
+                        continue;
+                    }
+                    if (!state->stop_requested())
+                    {
+                        state->record_runtime_error(
+                            std::format("poll() failed: {}",
+                                        error_message(errno)));
+                    }
                     return;
                 }
 
-                if (errno == EINTR)
+                if (ready == 0)
                 {
                     continue;
                 }
 
-                if (!state->stop_requested())
+                for (std::size_t i = 0; i < fds.size(); ++i)
                 {
-                    state->record_runtime_error(
-                        std::format("port {}: recv() failed: {}",
-                                    state->port(index),
-                                    error_message(errno)));
+                    const short revents = fds[i].revents;
+                    if (revents == 0)
+                    {
+                        continue;
+                    }
+
+                    if ((revents & POLLNVAL) != 0)
+                    {
+                        if (!state->stop_requested())
+                        {
+                            state->record_runtime_error(std::format(
+                                "port {}: poll() reported an invalid socket",
+                                state->port(i)));
+                        }
+                        return;
+                    }
+
+                    // A hang-up is only final once recv() drains the remaining
+                    // buffered data and returns 0.
+                    if ((revents & (POLLIN | POLLHUP | POLLERR)) != 0)
+                    {
+                        if (!receive_available(
+                                state, i, buffers[i], chunk))
+                        {
+                            return;
+                        }
+                    }
                 }
-                return;
             }
         }
 
@@ -165,12 +242,6 @@ namespace tcp_reader
                 // the callback's own execution time is part of the period.
                 const auto period = state->callback_period();
                 next_deadline += period;
-
-                // const auto now = Clock::now();
-                // if (next_deadline <= now)
-                // {
-                // TODO: record to status counter as a missed deadline
-                // }
             }
         }
     } // namespace
@@ -307,11 +378,9 @@ namespace tcp_reader
         state_->prepare_start(connected);
         running_.store(true);
 
-        // Spawn the background threads and keep track of their join handlers
-        for (std::size_t i = 0; i < connected.size(); ++i)
-        {
-            join_handlers_.emplace_back(reader_loop, state_, i, connected[i]);
-        }
+        // One producer thread polls all the TCP connections; the callback runs
+        // on its own thread so slow callbacks never stall data reception.
+        join_handlers_.emplace_back(poll_loop, state_);
         join_handlers_.emplace_back(callback_loop, state_);
 
         return {};

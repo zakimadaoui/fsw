@@ -37,12 +37,6 @@ namespace
         return outputs;
     }
 
-    CombinedOutputs without_output3()
-    {
-        CombinedOutputs outputs;
-        outputs.timestamp_ms = 1709286246830ULL;
-        return outputs;
-    }
 
     class UdpReceiver
     {

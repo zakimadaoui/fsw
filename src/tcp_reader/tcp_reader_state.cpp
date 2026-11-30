@@ -69,6 +69,11 @@ namespace tcp_reader::detail
         return ports_[normalize_index(index)];
     }
 
+    int TcpReaderState::socket(std::size_t index) const
+    {
+        return sockets_[normalize_index(index)];
+    }
+
     std::string TcpReaderState::ip_address() const
     {
         return ip_address_;

@@ -117,9 +117,9 @@ python3 scripts/plot_tcp.py 4001 --host 127.0.0.1 --window 30 # window in second
 - Use strict compiler flags for all builds. This provides a decent harness for AI-assisted development. 
 
 - tcp_reader library, contains shared logic for reading from mutltiple tcp ports and performing an action on the most recent reads each interval. Used for both task 1 and 2.
-    - Split to 4 actors/tasks
-    - 3 producer threads, they connect to one of the server's TCP ports, read values, and keep track (produce) of the latest output value.
-    - One consumer thread that runs at intervals specified by the user. Consumes the most recent output from each thread and collect to a snapshot and triggers a callback that consumes the snapshot. Callback implementation can decide to print, send message to server ..etc. 
+    - Split to 2 actors/tasks
+    - One producer thread connects to all three of the server's TCP ports and uses a single `poll()` loop to wait for data on any of them. It keeps track of (produces) the latest data it read from each socket.
+    - One consumer thread that runs at intervals specified by the user. Consumes the most recent output from each port and collects it into a snapshot. Then it triggers a callback that consumes the snapshot. Callback implementation can decide to print, send message to server ..etc. Keeping the callback on its own thread means a slow callback cannot starve data reception. 
     - Isolate state handling (TcpReaderState) from thread orchestration (TcpReader), allowing safer state sharing accross worker threads.
 
 - Implement a MockServer for for enabling easier testing of client related functionality

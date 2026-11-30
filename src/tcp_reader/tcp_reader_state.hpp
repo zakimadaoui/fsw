@@ -45,6 +45,8 @@ namespace tcp_reader::detail
         [[nodiscard]] std::chrono::milliseconds callback_period() const;
         [[nodiscard]] std::uint16_t port(std::size_t index) const;
         [[nodiscard]] std::string ip_address() const;
+        // Connected socket for the port at `index`, or -1 if not connected.
+        [[nodiscard]] int socket(std::size_t index) const;
         [[nodiscard]] bool has_callback() const;
 
         // Whether the user has explicitly requested stopping all background threads of a `TcpReader` or a fatal error
