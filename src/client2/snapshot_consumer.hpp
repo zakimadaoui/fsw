@@ -14,10 +14,15 @@
 class SnapshotConsumer
 {
 public:
+    inline static constexpr std::uint16_t default_control_port = 4000;
+
     // Pre-builds the control messages to send when crossing threashold and opens the UDP socket.
     // Returns an error if either step fails.
+    //
+    // `control_port` defaults to UDP port 4000
     [[nodiscard]] static std::expected<SnapshotConsumer, std::string>
-    create(std::string ip_address = std::string{tcp_reader::default_ip_address});
+    create(std::string ip_address = std::string{tcp_reader::default_ip_address},
+           std::uint16_t control_port = default_control_port);
 
     ~SnapshotConsumer();
 
@@ -37,6 +42,7 @@ public:
 private:
     SnapshotConsumer(int socket_fd,
                      in_addr server_ip,
+                     std::uint16_t control_port,
                      std::vector<std::uint8_t> above_freq,
                      std::vector<std::uint8_t> above_ampl,
                      std::vector<std::uint8_t> below_freq,

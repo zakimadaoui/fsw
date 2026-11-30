@@ -96,6 +96,16 @@ add_library(control_channel STATIC
 target_include_directories(control_channel PUBLIC "${CMAKE_SOURCE_DIR}/include")
 target_link_libraries(control_channel PRIVATE project_options project_sanitizers)
 
+# Task 2 consumer: turns TcpReader snapshots into control-channel writes.
+add_library(snapshot_consumer STATIC
+    src/client2/snapshot_consumer.cpp
+)
+target_include_directories(snapshot_consumer PUBLIC "${CMAKE_SOURCE_DIR}/src/client2")
+target_link_libraries(snapshot_consumer
+    PUBLIC tcp_reader control_channel
+    PRIVATE project_options project_sanitizers
+)
+
 # Test-only helper: a small loopback TCP server used by the unit tests.
 add_library(mock_server STATIC
     src/mock/mock_server.cpp
@@ -120,11 +130,8 @@ set_target_properties(client1 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CLIENT_OUTPUT_DIR}"
 )
 
-add_executable(client2
-    src/client2/main.cpp
-    src/client2/snapshot_consumer.cpp
-)
-target_link_libraries(client2 PRIVATE tcp_reader control_channel project_options project_sanitizers)
+add_executable(client2 src/client2/main.cpp)
+target_link_libraries(client2 PRIVATE snapshot_consumer project_options project_sanitizers)
 set_target_properties(client2 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CLIENT_OUTPUT_DIR}"
 )
@@ -140,6 +147,7 @@ add_executable(proj_tests
     tests/test_serialization.cpp
     tests/test_tcp_reader.cpp
     tests/test_tcp_reader_state.cpp
+    tests/test_snapshot_consumer.cpp
 )
 target_include_directories(proj_tests
     PRIVATE
@@ -147,7 +155,7 @@ target_include_directories(proj_tests
         "${CMAKE_SOURCE_DIR}/src/tcp_reader"
 )
 target_link_libraries(proj_tests
-    PRIVATE control_channel tcp_reader mock_server project_options project_sanitizers
+    PRIVATE control_channel tcp_reader snapshot_consumer mock_server project_options project_sanitizers
 )
 
 if(TEST_WRAPPER)

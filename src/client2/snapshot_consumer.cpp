@@ -18,7 +18,6 @@
 namespace
 {
     constexpr double threshold = 3.0;
-    constexpr std::uint16_t control_server_port = 4000;
 
     constexpr std::uint16_t above_frequency = 1000;
     constexpr std::uint16_t above_amplitude = 8000;
@@ -53,7 +52,7 @@ namespace
 } // namespace
 
 std::expected<SnapshotConsumer, std::string>
-SnapshotConsumer::create(std::string ip_address)
+SnapshotConsumer::create(std::string ip_address, std::uint16_t control_port)
 {
     const auto server_ip = tcp_reader::parse_ipv4_address(ip_address);
     if (!server_ip.has_value())
@@ -106,6 +105,7 @@ SnapshotConsumer::create(std::string ip_address)
 
     return SnapshotConsumer{socket_fd,
                             *server_ip,
+                            control_port,
                             std::move(*above_freq),
                             std::move(*above_ampl),
                             std::move(*below_freq),
@@ -114,6 +114,7 @@ SnapshotConsumer::create(std::string ip_address)
 
 SnapshotConsumer::SnapshotConsumer(int socket_fd,
                                    in_addr server_ip,
+                                   std::uint16_t control_port,
                                    std::vector<std::uint8_t> above_freq,
                                    std::vector<std::uint8_t> above_ampl,
                                    std::vector<std::uint8_t> below_freq,
@@ -125,7 +126,7 @@ SnapshotConsumer::SnapshotConsumer(int socket_fd,
       socket_fd_(socket_fd)
 {
     server_address_.sin_family = AF_INET;
-    server_address_.sin_port = htons(control_server_port);
+    server_address_.sin_port = htons(control_port);
     server_address_.sin_addr = server_ip;
 }
 
@@ -213,7 +214,7 @@ void SnapshotConsumer::operator()(const tcp_reader::CombinedOutputs &snapshot)
     }
 
     // Send control messages only on transitions.
-    if (last_out3_ <= threshold && snapshot.out3.value().parsed >= threshold)
+    if (last_out3_ < threshold && snapshot.out3.value().parsed >= threshold)
     {
         const bool frequency_sent = send_udp_message(above_freq_);
         const bool amplitude_sent = send_udp_message(above_ampl_);
