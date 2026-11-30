@@ -215,7 +215,6 @@ void SnapshotConsumer::operator()(const tcp_reader::CombinedOutputs &snapshot)
     // Send control messages only on transitions.
     if (last_out3_ <= threshold && snapshot.out3.value().parsed >= threshold)
     {
-        std::println("sending above");
         const bool frequency_sent = send_udp_message(above_freq_);
         const bool amplitude_sent = send_udp_message(above_ampl_);
         if (!frequency_sent || !amplitude_sent)
@@ -225,7 +224,6 @@ void SnapshotConsumer::operator()(const tcp_reader::CombinedOutputs &snapshot)
     }
     else if (last_out3_ >= threshold && snapshot.out3.value().parsed < threshold)
     {
-        std::println("sending below");
         const bool frequency_sent = send_udp_message(below_freq_);
         const bool amplitude_sent = send_udp_message(below_ampl_);
         if (!frequency_sent || !amplitude_sent)
