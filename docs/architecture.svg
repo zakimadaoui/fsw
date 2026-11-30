@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc" id="architecture-root">
+        <title id="architecture-title">System diagram</title>
+        <desc id="architecture-desc">Diagram showing one poll thread reading three TCP ports, a shared latest-value store, a separate callback thread, and the two client executables with a validated UDP control channel back to the server.</desc>
+
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #architecture-root { --color-paper:   #222222;
+      --color-paper-2: #2a2a2a;
+      --color-ink:     #ededed;
+      --color-muted:   #c0c0c0;
+      --color-soft:    #9a9a9a;
+      --color-accent:  #52dec0;
+      --font-sans:     'Instrument Sans', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Space Mono', ui-monospace, monospace; }
+      #architecture-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #architecture-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#architecture-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="architecture-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c0c0c0"/></marker>
+          <marker id="architecture-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#52dec0"/></marker>
+          <marker id="architecture-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7fa9d6"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#222222"/>
+
+        <!-- Zones (drawn before arrows and nodes) -->
+        <rect x="336" y="104" width="352" height="328" rx="8"
+              fill="#ededed" stroke="#ededed" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="352" y="108" width="84" height="12" rx="2" fill="#222222"/>
+        <text x="394" y="117" fill="#9a9a9a" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.14em">TCP_READER</text>
+
+        <rect x="776" y="128" width="248" height="320" rx="8"
+              fill="#ededed" stroke="#ededed" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="792" y="132" width="136" height="12" rx="2" fill="#222222"/>
+        <text x="860" y="141" fill="#9a9a9a" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.14em">EXECUTABLES - 1 PER RUN</text>
+
+        <!-- Arrows (behind nodes) -->
+        <line x1="240" y1="158" x2="392" y2="158"
+              stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <line x1="240" y1="176" x2="392" y2="176"
+              stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <line x1="240" y1="194" x2="392" y2="194"
+              stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <line x1="512" y1="212" x2="512" y2="240"
+              stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <line x1="512" y1="296" x2="512" y2="328"
+              stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <path d="M 632,348 H 712 Q 720,348 720,340 V 204 Q 720,196 728,196 H 800"
+              fill="none" stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <line x1="632" y1="380" x2="800" y2="380"
+              stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <line x1="900" y1="416" x2="900" y2="520"
+              stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <path d="M 800,552 H 164 Q 156,552 156,544 V 216"
+              fill="none" stroke="#c0c0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#architecture-arrow)"/>
+
+        <!-- Arrow labels -->
+        <rect x="280" y="138" width="72" height="12" rx="2" fill="#222222"/>
+        <text x="316" y="147" fill="#9a9a9a" font-size="8" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">TCP 4001-4003</text>
+
+        <rect x="520" y="220" width="48" height="12" rx="2" fill="#222222"/>
+        <text x="544" y="229" fill="#9a9a9a" font-size="8" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">PRODUCE</text>
+
+        <rect x="520" y="312" width="48" height="12" rx="2" fill="#222222"/>
+        <text x="544" y="321" fill="#9a9a9a" font-size="8" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">CONSUME</text>
+
+        <rect x="738" y="176" width="52" height="12" rx="2" fill="#222222"/>
+        <text x="764" y="185" fill="#9a9a9a" font-size="8" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">SNAPSHOT</text>
+
+        <rect x="688" y="360" width="52" height="12" rx="2" fill="#222222"/>
+        <text x="714" y="369" fill="#9a9a9a" font-size="8" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">SNAPSHOT</text>
+
+        <rect x="908" y="462" width="76" height="12" rx="2" fill="#222222"/>
+        <text x="946" y="471" fill="#9a9a9a" font-size="8" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">CONTROL WRITES</text>
+
+        <rect x="452" y="534" width="48" height="12" rx="2" fill="#222222"/>
+        <text x="476" y="543" fill="#9a9a9a" font-size="8" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">UDP 4000</text>
+
+        <!-- Server -->
+        <rect x="72" y="136" width="168" height="80" rx="6" fill="#222222"/>
+        <rect x="72" y="136" width="168" height="80" rx="6"
+              fill="#ededed" stroke="#ededed" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <rect x="80" y="142" width="28" height="12" rx="2" fill="none"
+              stroke="#ededed" stroke-width="0.8" stroke-opacity="0.22"/>
+        <text x="94" y="151" fill="#9a9a9a" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="156" y="178" fill="#ededed" font-size="12" font-weight="600"
+              font-family="'Instrument Sans', sans-serif" text-anchor="middle">Server</text>
+        <text x="156" y="194" fill="#c0c0c0" font-size="9" font-family="'Space Mono', monospace"
+              text-anchor="middle">TCP data · UDP control</text>
+
+        <!-- Poll thread (focal) -->
+        <rect x="392" y="140" width="240" height="72" rx="6" fill="#222222"/>
+        <rect x="392" y="140" width="240" height="72" rx="6"
+              fill="#52dec0" stroke="#52dec0" stroke-width="1" fill-opacity="0.08"/>
+        <rect x="400" y="146" width="36" height="12" rx="2" fill="none"
+              stroke="#52dec0" stroke-width="0.8" stroke-opacity="0.50"/>
+        <text x="418" y="155" fill="#52dec0" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.08em">PROC</text>
+        <text x="512" y="178" fill="#ededed" font-size="12" font-weight="600"
+              font-family="'Instrument Sans', sans-serif" text-anchor="middle">Poll thread</text>
+        <text x="512" y="194" fill="#c0c0c0" font-size="9" font-family="'Space Mono', monospace"
+              text-anchor="middle">poll() over 3 sockets</text>
+
+        <!-- Shared state -->
+        <rect x="440" y="240" width="144" height="56" rx="6" fill="#222222"/>
+        <rect x="440" y="240" width="144" height="56" rx="6"
+              fill="#ededed" stroke="#c0c0c0" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="448" y="246" width="40" height="12" rx="2" fill="none"
+              stroke="#c0c0c0" stroke-width="0.8" stroke-opacity="0.50"/>
+        <text x="468" y="255" fill="#c0c0c0" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.08em">STATE</text>
+        <text x="512" y="270" fill="#ededed" font-size="12" font-weight="600"
+              font-family="'Instrument Sans', sans-serif" text-anchor="middle">Latest values</text>
+        <text x="512" y="284" fill="#c0c0c0" font-size="9" font-family="'Space Mono', monospace"
+              text-anchor="middle">per-port</text>
+
+        <!-- Callback thread (focal) -->
+        <rect x="392" y="328" width="240" height="72" rx="6" fill="#222222"/>
+        <rect x="392" y="328" width="240" height="72" rx="6"
+              fill="#52dec0" stroke="#52dec0" stroke-width="1" fill-opacity="0.08"/>
+        <rect x="400" y="334" width="36" height="12" rx="2" fill="none"
+              stroke="#52dec0" stroke-width="0.8" stroke-opacity="0.50"/>
+        <text x="418" y="343" fill="#52dec0" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.08em">PROC</text>
+        <text x="512" y="366" fill="#ededed" font-size="12" font-weight="600"
+              font-family="'Instrument Sans', sans-serif" text-anchor="middle">Callback thread</text>
+        <text x="512" y="382" fill="#c0c0c0" font-size="9" font-family="'Space Mono', monospace"
+              text-anchor="middle">repeats every N ms</text>
+
+        <!-- client1 -->
+        <rect x="800" y="160" width="200" height="72" rx="6" fill="#222222"/>
+        <rect x="800" y="160" width="200" height="72" rx="6"
+              fill="#2a2a2a" stroke="#ededed" stroke-width="1"/>
+        <rect x="808" y="166" width="28" height="12" rx="2" fill="none"
+              stroke="#ededed" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="822" y="175" fill="#9a9a9a" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.08em">APP</text>
+        <text x="900" y="198" fill="#ededed" font-size="12" font-weight="600"
+              font-family="'Instrument Sans', sans-serif" text-anchor="middle">client1</text>
+        <text x="900" y="214" fill="#c0c0c0" font-size="9" font-family="'Space Mono', monospace"
+              text-anchor="middle">prints JSON</text>
+
+        <!-- client2 -->
+        <rect x="800" y="344" width="200" height="72" rx="6" fill="#222222"/>
+        <rect x="800" y="344" width="200" height="72" rx="6"
+              fill="#2a2a2a" stroke="#ededed" stroke-width="1"/>
+        <rect x="808" y="350" width="28" height="12" rx="2" fill="none"
+              stroke="#ededed" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="822" y="359" fill="#9a9a9a" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.08em">APP</text>
+        <text x="900" y="382" fill="#ededed" font-size="12" font-weight="600"
+              font-family="'Instrument Sans', sans-serif" text-anchor="middle">client2</text>
+        <text x="900" y="398" fill="#c0c0c0" font-size="9" font-family="'Space Mono', monospace"
+              text-anchor="middle">prints JSON + thresholds</text>
+
+        <!-- control_channel -->
+        <rect x="800" y="520" width="200" height="64" rx="6" fill="#222222"/>
+        <rect x="800" y="520" width="200" height="64" rx="6"
+              fill="#2a2a2a" stroke="#ededed" stroke-width="1"/>
+        <rect x="808" y="526" width="28" height="12" rx="2" fill="none"
+              stroke="#ededed" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="822" y="535" fill="#9a9a9a" font-size="7" font-family="'Space Mono', monospace"
+              text-anchor="middle" letter-spacing="0.08em">LIB</text>
+        <text x="900" y="558" fill="#ededed" font-size="12" font-weight="600"
+              font-family="'Instrument Sans', sans-serif" text-anchor="middle">control_channel</text>
+        <text x="900" y="574" fill="#c0c0c0" font-size="9" font-family="'Space Mono', monospace"
+              text-anchor="middle">validated UDP writes</text>
+
+        <!-- Legend strip -->
+        <line x1="40" y1="660" x2="1240" y2="660" stroke="#ededed" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="40" y="688" fill="#c0c0c0" font-size="8" font-family="'Space Mono', monospace"
+              letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="160" y="678" width="14" height="10" rx="2"
+              fill="#52dec0" stroke="#52dec0" stroke-width="1" fill-opacity="0.08"/>
+        <text x="182" y="687" fill="#c0c0c0" font-size="8.5" font-family="'Instrument Sans', sans-serif">Focal actors</text>
+
+        <rect x="320" y="678" width="14" height="10" rx="2"
+              fill="#ededed" stroke="#c0c0c0" stroke-width="1" fill-opacity="0.05"/>
+        <text x="342" y="687" fill="#c0c0c0" font-size="8.5" font-family="'Instrument Sans', sans-serif">Shared state</text>
+
+        <rect x="460" y="678" width="14" height="10" rx="2"
+              fill="#ededed" stroke="#ededed" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="482" y="687" fill="#c0c0c0" font-size="8.5" font-family="'Instrument Sans', sans-serif">External system</text>
+
+        <rect x="620" y="678" width="14" height="10" rx="2"
+              fill="#2a2a2a" stroke="#ededed" stroke-width="1"/>
+        <text x="642" y="687" fill="#c0c0c0" font-size="8.5" font-family="'Instrument Sans', sans-serif">Library / executable</text>
+
+        <line x1="820" y1="683" x2="848" y2="683" stroke="#c0c0c0" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+        <text x="856" y="687" fill="#c0c0c0" font-size="8.5" font-family="'Instrument Sans', sans-serif">TCP data</text>
+
+        <line x1="960" y1="683" x2="988" y2="683" stroke="#c0c0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#architecture-arrow)"/>
+        <text x="996" y="687" fill="#c0c0c0" font-size="8.5" font-family="'Instrument Sans', sans-serif">UDP control</text>
+      </svg>
