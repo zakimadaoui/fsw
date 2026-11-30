@@ -52,8 +52,15 @@ namespace
     }
 } // namespace
 
-std::expected<SnapshotConsumer, std::string> SnapshotConsumer::create()
+std::expected<SnapshotConsumer, std::string>
+SnapshotConsumer::create(std::string ip_address)
 {
+    const auto server_ip = tcp_reader::parse_ipv4_address(ip_address);
+    if (!server_ip.has_value())
+    {
+        return std::unexpected(server_ip.error());
+    }
+
     auto above_freq = build_write_message("above-frequency",
                                          control_channel::Object::sine,
                                          control_channel::Property::frequency,
@@ -98,6 +105,7 @@ std::expected<SnapshotConsumer, std::string> SnapshotConsumer::create()
     }
 
     return SnapshotConsumer{socket_fd,
+                            *server_ip,
                             std::move(*above_freq),
                             std::move(*above_ampl),
                             std::move(*below_freq),
@@ -105,6 +113,7 @@ std::expected<SnapshotConsumer, std::string> SnapshotConsumer::create()
 }
 
 SnapshotConsumer::SnapshotConsumer(int socket_fd,
+                                   in_addr server_ip,
                                    std::vector<std::uint8_t> above_freq,
                                    std::vector<std::uint8_t> above_ampl,
                                    std::vector<std::uint8_t> below_freq,
@@ -117,7 +126,7 @@ SnapshotConsumer::SnapshotConsumer(int socket_fd,
 {
     server_address_.sin_family = AF_INET;
     server_address_.sin_port = htons(control_server_port);
-    server_address_.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    server_address_.sin_addr = server_ip;
 }
 
 SnapshotConsumer::~SnapshotConsumer()

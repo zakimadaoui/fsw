@@ -64,6 +64,22 @@ docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-hom
 ```
 
 
+## Running the client
+
+By default both clients connect to the server on localhost when run without an argument:
+
+```
+./bin/client1
+./bin/client2
+```
+
+If the test server is reachable on a different IP address, pass it as the first argument:
+
+```
+./bin/client1 192.168.1.10
+./bin/client2 192.168.1.10
+```
+
 ## Build and test
 
 ```
@@ -113,3 +129,5 @@ python3 scripts/plot_tcp.py 4001 --host 127.0.0.1 --window 30 # window in second
 - Control channel protocol is contained in a `control_channel` library which provides a ControlMessage type which can be constructed using a ControlMessage::Builder. The build will validate the fields provided to build the message before constructing the ControlMessage instance.
 
 - Client2 reuses the same `tcp_reader` library, the callback this time is implemented as a stateful functor which also monitor the value of out3 going below/above a threashold and react to it by sending messages to the server's UDP 4000 port.
+
+- Allow server ip address to be specified as optional argument in case the server does not run on the same host

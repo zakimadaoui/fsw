@@ -33,7 +33,7 @@ namespace tcp_reader
         }
 
         [[nodiscard]] std::expected<int, std::string>
-        connect_socket(std::uint16_t port)
+        connect_socket(std::uint16_t port, const in_addr &ip_address)
         {
             const int socket = ::socket(AF_INET, SOCK_STREAM, 0);
             if (socket < 0)
@@ -47,7 +47,7 @@ namespace tcp_reader
             sockaddr_in address{};
             address.sin_family = AF_INET;
             address.sin_port = htons(port);
-            address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            address.sin_addr = ip_address;
 
             if (::connect(socket,
                           reinterpret_cast<const sockaddr *>(&address),
@@ -175,6 +175,19 @@ namespace tcp_reader
         }
     } // namespace
 
+    std::expected<in_addr, std::string>
+    parse_ipv4_address(std::string_view text)
+    {
+        in_addr ip_address{};
+        const std::string value{text};
+        if (::inet_pton(AF_INET, value.c_str(), &ip_address) != 1)
+        {
+            return std::unexpected(
+                std::format("invalid IPv4 address: '{}'", text));
+        }
+        return ip_address;
+    }
+
     std::string CombinedOutputs::to_json() const
     {
         const auto render = [](const std::optional<Value> &value) -> std::string
@@ -201,17 +214,42 @@ namespace tcp_reader
                     std::move(callback),
                     Ports{static_cast<std::uint16_t>(4001),
                           static_cast<std::uint16_t>(4002),
-                          static_cast<std::uint16_t>(4003)})
+                          static_cast<std::uint16_t>(4003)},
+                    std::string{default_ip_address})
+    {
+    }
+
+    TcpReader::TcpReader(std::chrono::milliseconds callback_period,
+                         Callback callback,
+                         std::string ip_address)
+        : TcpReader(callback_period,
+                    std::move(callback),
+                    Ports{static_cast<std::uint16_t>(4001),
+                          static_cast<std::uint16_t>(4002),
+                          static_cast<std::uint16_t>(4003)},
+                    std::move(ip_address))
     {
     }
 
     TcpReader::TcpReader(std::chrono::milliseconds callback_period,
                          Callback callback,
                          Ports ports)
+        : TcpReader(callback_period,
+                    std::move(callback),
+                    ports,
+                    std::string{default_ip_address})
+    {
+    }
+
+    TcpReader::TcpReader(std::chrono::milliseconds callback_period,
+                         Callback callback,
+                         Ports ports,
+                         std::string ip_address)
         : state_(std::make_shared<detail::TcpReaderState>(
               callback_period,
               std::move(callback),
-              ports))
+              ports,
+              std::move(ip_address)))
     {
     }
 
@@ -240,12 +278,18 @@ namespace tcp_reader
                 "TcpReader::start(): callback must not be empty");
         }
 
+        const auto ip_address = parse_ipv4_address(state_->ip_address());
+        if (!ip_address.has_value())
+        {
+            return std::unexpected(ip_address.error());
+        }
+
         // Establish every connection before any thread is started so that
         // connection errors can be returned synchronously to the caller.
         std::array<int, max_ports> connected{-1, -1, -1};
         for (std::size_t i = 0; i < connected.size(); ++i)
         {
-            const auto result = connect_socket(state_->port(i));
+            const auto result = connect_socket(state_->port(i), *ip_address);
             if (!result.has_value())
             {
                 for (const int socket : connected)

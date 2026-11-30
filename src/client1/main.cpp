@@ -1,15 +1,20 @@
 #include <print>
 #include <chrono>
+#include <string>
 
 #include "tcp_reader/tcp_reader.hpp"
 
 using namespace std::chrono_literals;
 
-int main()
+int main(int argc, char *argv[])
 {
+    const std::string ip_address =
+        argc > 1 ? argv[1] : std::string{tcp_reader::default_ip_address};
 
-    tcp_reader::TcpReader reader(100ms, [](const tcp_reader::CombinedOutputs &snapshot)
-                                 { std::println("{}", snapshot.to_json()); });
+    tcp_reader::TcpReader reader(100ms,
+                                 [](const tcp_reader::CombinedOutputs &snapshot)
+                                 { std::println("{}", snapshot.to_json()); },
+                                 ip_address);
 
     auto res = reader.start();
     if (!res.has_value())

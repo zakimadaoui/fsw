@@ -14,10 +14,12 @@ namespace tcp_reader::detail
 {
     TcpReaderState::TcpReaderState(std::chrono::milliseconds callback_period,
                                    TcpReader::Callback callback,
-                                   TcpReader::Ports ports)
+                                   TcpReader::Ports ports,
+                                   std::string ip_address)
         : callback_period_(callback_period),
           callback_(std::move(callback)),
-          ports_(ports)
+          ports_(ports),
+          ip_address_(std::move(ip_address))
     {
     }
 
@@ -65,6 +67,11 @@ namespace tcp_reader::detail
     std::uint16_t TcpReaderState::port(std::size_t index) const
     {
         return ports_[normalize_index(index)];
+    }
+
+    std::string TcpReaderState::ip_address() const
+    {
+        return ip_address_;
     }
 
     bool TcpReaderState::has_callback() const

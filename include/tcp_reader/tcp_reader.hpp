@@ -8,14 +8,23 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <netinet/in.h>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
 namespace tcp_reader
 {
     constexpr int max_ports = 3;
+
+    // Default server address
+    inline constexpr std::string_view default_ip_address = "127.0.0.1";
+
+    // Parses an IPv4 address. E.g ("10.0.0.15").
+    [[nodiscard]] std::expected<in_addr, std::string>
+    parse_ipv4_address(std::string_view text);
 
     namespace detail
     {
@@ -55,6 +64,11 @@ namespace tcp_reader
         //  Use start() to start the background threads that read from ports 4001,4002,4003
         TcpReader(std::chrono::milliseconds callback_period, Callback callback);
 
+        // Same as above, but connects to `ip_address` instead of loopback.
+        TcpReader(std::chrono::milliseconds callback_period,
+                  Callback callback,
+                  std::string ip_address);
+
         // Instantiates a `TcpReader` which reads from `Ports` and triggers a callback
         // at fixed intervals with a snapshot of the read values.
         //
@@ -63,6 +77,12 @@ namespace tcp_reader
         TcpReader(std::chrono::milliseconds callback_period,
                   Callback callback,
                   Ports ports);
+
+        // Same as above, but connects to `ip_address` instead of loopback.
+        TcpReader(std::chrono::milliseconds callback_period,
+                  Callback callback,
+                  Ports ports,
+                  std::string ip_address);
 
         ~TcpReader();
 

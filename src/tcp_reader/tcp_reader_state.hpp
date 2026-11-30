@@ -27,7 +27,8 @@ namespace tcp_reader::detail
 
         TcpReaderState(std::chrono::milliseconds callback_period,
                        TcpReader::Callback callback,
-                       TcpReader::Ports ports);
+                       TcpReader::Ports ports,
+                       std::string ip_address = std::string{default_ip_address});
         ~TcpReaderState();
 
         TcpReaderState(const TcpReaderState &) = delete;
@@ -43,6 +44,7 @@ namespace tcp_reader::detail
 
         [[nodiscard]] std::chrono::milliseconds callback_period() const;
         [[nodiscard]] std::uint16_t port(std::size_t index) const;
+        [[nodiscard]] std::string ip_address() const;
         [[nodiscard]] bool has_callback() const;
 
         // Whether the user has explicitly requested stopping all background threads of a `TcpReader` or a fatal error
@@ -80,6 +82,7 @@ namespace tcp_reader::detail
         std::chrono::milliseconds callback_period_;
         TcpReader::Callback callback_;
         TcpReader::Ports ports_;
+        std::string ip_address_;
 
         // socket file descriptors
         std::array<int, max_ports> sockets_{-1, -1, -1};

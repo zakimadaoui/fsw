@@ -1,15 +1,19 @@
 #include <chrono>
 #include <functional>
 #include <print>
+#include <string>
 
 #include "snapshot_consumer.hpp"
 #include "tcp_reader/tcp_reader.hpp"
 
 using namespace std::chrono_literals;
 
-int main()
+int main(int argc, char *argv[])
 {
-    auto consumer = SnapshotConsumer::create();
+    const std::string ip_address =
+        argc > 1 ? argv[1] : std::string{tcp_reader::default_ip_address};
+
+    auto consumer = SnapshotConsumer::create(ip_address);
     if (!consumer.has_value())
     {
         std::println(stderr,
@@ -19,7 +23,8 @@ int main()
     }
 
     tcp_reader::TcpReader reader(20ms,
-                                 std::ref(consumer.value()));
+                                 std::ref(consumer.value()),
+                                 ip_address);
 
     auto res = reader.start();
     if (!res.has_value())

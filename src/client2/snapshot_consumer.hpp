@@ -16,7 +16,8 @@ class SnapshotConsumer
 public:
     // Pre-builds the control messages to send when crossing threashold and opens the UDP socket.
     // Returns an error if either step fails.
-    [[nodiscard]] static std::expected<SnapshotConsumer, std::string> create();
+    [[nodiscard]] static std::expected<SnapshotConsumer, std::string>
+    create(std::string ip_address = std::string{tcp_reader::default_ip_address});
 
     ~SnapshotConsumer();
 
@@ -35,6 +36,7 @@ public:
 
 private:
     SnapshotConsumer(int socket_fd,
+                     in_addr server_ip,
                      std::vector<std::uint8_t> above_freq,
                      std::vector<std::uint8_t> above_ampl,
                      std::vector<std::uint8_t> below_freq,
