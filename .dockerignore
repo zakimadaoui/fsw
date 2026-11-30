@@ -1,0 +1,7 @@
+.git
+build
+build-asan
+build-tsan
+__pycache__
+*.pyc
+.vscode

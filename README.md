@@ -1,12 +1,26 @@
 # FSW Homework
 
-In progress...
+This a a project that produces programs `client1` and `client2`.
 
-## Dependencies
+`client1` connects to a TCP server and prints the latest output data produced on ports 4001, 4002 and 4001 each 100ms as a JSON object. E.g:
+```
+{"timestamp": 1796019700088, "out1": "2.3", "out2": "1.0", "out3": "--"}
+{"timestamp": 1796019700188, "out1": "0.8", "out2": "--", "out3": "--"}
+{"timestamp": 1796019700288, "out1": "0.2", "out2": "--", "out3": "0.0"}
+{"timestamp": 1796019700388, "out1": "-2.1", "out2": "--", "out3": "--"}
+{"timestamp": 1796019700488, "out1": "-3.2", "out2": "-1.0", "out3": "--"}
+{"timestamp": 1796019700588, "out1": "-4.2", "out2": "--", "out3": "--"}
+```
 
-TBA at later stages
+The data produced by the server on the different ports is samples from a waveform. When no data is produced in the last 100ms, a "--" is shown.
 
-For now this is a C++23 project. Requires CMake >= 3.20 and GCC >= 14 (`g++-14`)
+`client2` behaves like `client1`. The main difference is that:
+- it produces output at 20ms
+- when out3 goes below 3.0 it sends a message to the server to set the amplitude of out1 to 4.0 and its frequency to 2Hz 
+- when out3 reaches or goes above 3.0 it sends a message to the server to set the amplitude of out1 to 8.0 and its frequency to 1Hz.
+
+The waveform produced on `out1` when running `client2` looks as follows:
+![out1](docs/out1.png)
 
 ## Layout
 
@@ -23,7 +37,32 @@ src/client2/          client2 entry point
 tests/                unit tests
 ```
 
-Client binaries are written to `bin/`.
+**NOTE**: Client binaries are written to `bin/`.
+
+## Dependencies
+
+This is a C++23 project. It requires: 
+- CMake >= 3.20
+- GCC >= 14 (`g++-14`)
+- build-essential
+
+The scripts in `scripts/` required Python 3 and `matplotlib`. However those are not necessary to build or run `client1` and `client1` required for this project.
+
+A build/test container with all the necessary dependencies to build the required programs and run tests is also provided:
+
+```
+make docker   # build the image and open a shell with the repo mounted at /workspace
+```
+
+Inside the container run `make`, `make check` or any other build/test instruction in [Build and test](#build-and-test). The container does not include Python; the optional helper scripts must be run on the host instead.
+
+## Note about the server
+
+This repository doesn't include the test server. So, the assumption from this project is that the server is always started first before using the `client1` and `client2` programs.
+```
+docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-homework
+```
+
 
 ## Build and test
 
@@ -35,15 +74,16 @@ make test         # build everything and run all tests (no sanitizers)
 make test-asan    # unit tests under AddressSanitizer + UBSan + LeakSanitizer
 make test-tsan    # unit tests under ThreadSanitizer + UBSan
 make check        # plain + ASan + TSan suites
+make docker       # build the dev container image and open a shell in it
 make clean        # remove build trees and ./bin
 ```
 
 ## Answers
 
 Q: What are the frequencies, amplitues and shapes you see on the server outputs?
-On port 4001: the frequency is 0.5 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Sinusoidale
-On port 4002: the frequency is 0.25 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Triangular
-On port 4003: the frequency is variable (~0.111 to ~0.5 Hz), Peak amplitude is 5, shape is Square
+- On port 4001: the frequency is 0.5 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Sinusoidale
+- On port 4002: the frequency is 0.25 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Triangular
+- On port 4003: the frequency is variable (~0.111 to ~0.5 Hz), Peak amplitude is 5, shape is Square
 
 An visualization script can be used to view the waveforms and approximate frequency calculated at runtime. 
 ```bash
@@ -56,7 +96,9 @@ python3 scripts/plot_tcp.py 4001 --host 127.0.0.1 --window 30 # window in second
 ## Design decisions
 - Use c++23 which has types like std::expected and std::optional and good ranges support.
 
-- Setup some testing infra, with possibility to use some sanitizers. Also use strict compiler flags for builds. This provides a decent harness for AI-assisted development. 
+- Setup some testing infra, with possibility to use some sanitizers.
+
+- Use strict compiler flags for all builds. This provides a decent harness for AI-assisted development. 
 
 - tcp_reader library, contains shared logic for reading from mutltiple tcp ports and performing an action on the most recent reads each interval. Used for both task 1 and 2.
     - Split to 4 actors/tasks

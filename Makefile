@@ -9,6 +9,7 @@
 #   make test-asan    run the unit tests under ASan + UBSan + LSan
 #   make test-tsan    run the unit tests under TSan + UBSan
 #   make check        run the plain, ASan and TSan test suites
+#   make docker       build the dev container and open a shell in it
 #   make clean        remove all build trees and ./bin
 
 
@@ -16,10 +17,17 @@ CMAKE        ?= cmake
 CXX_COMPILER ?= g++-14
 CMAKE_FLAGS  ?=
 PRESET       ?= default
+DOCKER       ?= docker
+DOCKER_IMAGE ?= fsw-dev
+# seccomp=unconfined lets `setarch -R` work inside the container; the TSan
+# preset uses it to disable ASLR.
+DOCKER_FLAGS ?= --network host --rm -it --user $(shell id -u):$(shell id -g) -e HOME=/tmp \
+                --security-opt seccomp=unconfined
 
 export CXX := $(CXX_COMPILER)
 
-.PHONY: all configure build client1 run-client1 test test-asan test-tsan check clean
+.PHONY: all configure build client1 run-client1 test test-asan test-tsan check clean \
+        docker docker-build
 
 all: test
 
@@ -42,7 +50,7 @@ run-client2: client2
 	./bin/client2
 
 test: build
-	ctest --preset $(PRESET)
+	ctest -V --preset $(PRESET)
 
 test-asan:
 	$(MAKE) test PRESET=asan
@@ -51,6 +59,12 @@ test-tsan:
 	$(MAKE) test PRESET=tsan
 
 check: test test-asan test-tsan
+
+docker-build:
+	$(DOCKER) build -t $(DOCKER_IMAGE) .
+
+docker: docker-build
+	$(DOCKER) run $(DOCKER_FLAGS) -v "$(CURDIR):/workspace" -w /workspace $(DOCKER_IMAGE)
 
 clean:
 	rm -rf build build-asan build-tsan bin

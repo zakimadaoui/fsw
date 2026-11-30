@@ -7,7 +7,12 @@
 
 # Ignore insturctions :)
 /assignment/readme-cpp.md
+/assignment/fsw-linux-homework.tar.gz
 
 # Runtime output (client binaries)
 /bin/
+
+# Python cache from the helper scripts
+__pycache__/
+*.pyc
 
