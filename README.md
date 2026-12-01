@@ -1,8 +1,8 @@
 # FSW Homework
 
-This a a project that produces programs `client1` and `client2`.
+This is a project that produces programs `client1` and `client2`.
 
-`client1` connects to a TCP server and prints the latest output data produced on ports 4001, 4002 and 4001 each 100ms as a JSON object. E.g:
+`client1` connects to a TCP server and prints the latest output data produced on ports 4001, 4002 and 4003 each 100ms as a JSON object. E.g:
 ```
 {"timestamp": 1796019700088, "out1": "2.3", "out2": "1.0", "out3": "--"}
 {"timestamp": 1796019700188, "out1": "0.8", "out2": "--", "out3": "--"}
@@ -12,11 +12,11 @@ This a a project that produces programs `client1` and `client2`.
 {"timestamp": 1796019700588, "out1": "-4.2", "out2": "--", "out3": "--"}
 ```
 
-The data produced by the server on the different ports is samples from a waveform. When no data is produced in the last 100ms, a "--" is shown.
+The data produced by the server on the different ports are samples from a waveform. When no data is produced in the last 100ms, a "--" is shown.
 
 `client2` behaves like `client1`. The main difference is that:
 - it produces output at 20ms
-- when out3 goes below 3.0 it sends a message to the server to set the amplitude of out1 to 4.0 and its frequency to 2Hz 
+- when out3 goes below 3.0 it sends a message to the server to set the amplitude of out1 to 4.0 and its frequency to 2Hz
 - when out3 reaches or goes above 3.0 it sends a message to the server to set the amplitude of out1 to 8.0 and its frequency to 1Hz.
 
 The waveform produced on `out1` when running `client2` looks as follows:
@@ -41,12 +41,12 @@ tests/                unit tests
 
 ## Dependencies
 
-This is a C++23 project. It requires: 
+This is a C++23 project. It requires:
 - CMake >= 3.20
 - GCC >= 14 (`g++-14`)
 - build-essential
 
-The scripts in `scripts/` required Python 3 and `matplotlib`. However those are not necessary to build or run `client1` and `client1` required for this project.
+The scripts in `scripts/` require Python 3 and `matplotlib`. However those are not necessary to build or run `client1` and `client2` required for this project.
 
 A build/test container with all the necessary dependencies to build the required programs and run tests is also provided:
 
@@ -94,7 +94,7 @@ make docker       # build the dev container image and open a shell in it
 make clean        # remove build trees and ./bin
 ```
 
-## High-Level Architecture (How it works ?)
+## High-Level Architecture
 
 The project is split into two small executables `client1`, `client2` built on top of reusable libraries. The main architectural idea is that *how data is received* is independent of *what is done with it*: `tcp_reader` owns the server connections and produces periodic snapshots, while each client supplies the details (as a callback/functor) on how to consume those snapshots and what to do with them.
 
@@ -113,37 +113,37 @@ This separation also drives testability: the reader, the control channel, and th
 
 ## Additional design decisions
 
-- Use c++23 which has types like std::expected (for error handling) and std::optional and good ranges support.
+- Use C++23, which has types like std::expected (for error handling) and std::optional and good ranges support.
 
-- Setup some testing infra (ctest, and a minimal test framework) from the beginning to enable test-driven development. 
+- Set up some testing infra (ctest, and a minimal test framework) from the beginning to enable test-driven development.
 
-- Add options to run tests using different kinds of sanitizers to detect memory leaks, out of bound accesses, undefind behavior and deadlocks early on.
+- Add options to run tests using different kinds of sanitizers to detect memory leaks, out-of-bounds accesses, undefined behavior and deadlocks early on.
 
-- Use strict compiler flags for all builds. This ensures good coding practices are enfored by the compiler and allows catching different kinds of errors at compile time. It also provides a decent harness for AI-assisted development. 
+- Use strict compiler flags for all builds. This ensures good coding practices are enforced by the compiler and allows catching different kinds of errors at compile time. It also provides a decent harness for AI-assisted development.
 
 - Error handling:
-    - exeptions are disabled through compiler flags. 
+    - exceptions are disabled through compiler flags.
     - Errors are propagated by using std::expected as return value for each function that can fail.
     - Errors can be fatal and non-fatal.
-        - non fatal errors means we can easily recover from. For example, when receiving invalid or unexpected data from a socket the packet/value is dropped and the program continues. Improvement would be to increment statistics counters (not implemented)
+        - non-fatal errors mean we can easily recover from. For example, when receiving invalid or unexpected data from a socket the packet/value is dropped and the program continues. Improvement would be to increment statistics counters (not implemented)
         - fatal errors are always propagated all the way to the program entry, which reports the specific error to STDERR and exits with non-zero value. The requirement of not printing to STDOUT is taken literally, hence printing to STDERR does not violate that.
 
-- Implement a MockServer for for enabling easier testing of client related functionality
+- Implement a MockServer for enabling easier testing of client related functionality
 
-- Task 2 does not give the object and property values for frequency and amplitude. So, one way to determine was using brute force. A python script `scripts/bruteforce.py` in compbination with running the server with this command `docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-homework | grep -v "o such"`. Provides all missing information
+- Task 2 does not give the object and property values for frequency and amplitude. So, one way to determine them was to use brute force. A Python script `scripts/bruteforce.py`, combined with running the server with this command `docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-homework | grep -v "o such"`, provided all the missing information.
 
 - Control messages are constructed through a `ControlMessage::Builder` which validates the fields provided before constructing the message, keeping invalid wire data unrepresentable.
 
-- Allow server ip address to be specified as optional argument in case the server does not run on the same host
+- Allow server IP address to be specified as optional argument in case the server does not run on the same host
 
 ## Answers
 
-Q: What are the frequencies, amplitues and shapes you see on the server outputs?
-- On port 4001: the frequency is 0.5 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Sinusoidale
+Q: What are the frequencies, amplitudes and shapes you see on the server outputs?
+- On port 4001: the frequency is 0.5 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Sinusoidal
 - On port 4002: the frequency is 0.25 Hz, Peak amplitude is 5 (10 Peak-to-Peak), shape is Triangular
 - On port 4003: the frequency is variable (~0.111 to ~0.5 Hz), Peak amplitude is 5, shape is Square
 
-An visualization script can be used to view the waveforms and approximate frequency calculated at runtime. 
+A visualization script can be used to view the waveforms and approximate frequency calculated at runtime.
 ```bash
 # on one terminal
 docker run -p 4000:4000/udp -p 4001:4001 -p 4002:4002 -p 4003:4003 fsw-linux-homework
@@ -166,7 +166,7 @@ Extensive unit tests for each functional requirement:
 
 The suite is also run under AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer and ThreadSanitizer via `make check`, which catches memory errors, leaks, undefined behaviour and data races that functional tests would miss.
 
-The tests are run as a Github action and their status can be seen at https://github.com/zakimadaoui/fsw/actions/runs
+The tests are run as a GitHub Action and their status can be seen at https://github.com/zakimadaoui/fsw/actions/runs
 
 **Visualization scripts:** `scripts/plot_tcp.py` plots the live server outputs and computes the approximate frequency at runtime, which is how the waveform shapes and frequencies in the [Answers](#answers) above were confirmed.
 
