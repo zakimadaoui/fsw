@@ -70,33 +70,37 @@ namespace tcp_reader
             std::size_t index,
             std::string &buffer)
         {
-            std::size_t line_start = 0;
-
-            while (true)
+            const std::size_t last_newline = buffer.rfind('\n');
+            if (last_newline == std::string::npos)
             {
-                // TODO: we can optimize this such that we find the latest new line only and ignore any previous lines
-                const std::size_t newline = buffer.find('\n', line_start);
-                if (newline == std::string::npos)
-                {
-                    break;
-                }
-                auto chars = newline - line_start; // number of characters before the new line
+                return {};
+            }
+
+            // Only the most recent complete line matters for the next snapshot.
+            // Any earlier complete lines are discarded without being parsed.
+            const std::size_t previous_newline =
+                last_newline == 0 ? std::string::npos
+                                  : buffer.rfind('\n', last_newline - 1);
+            const std::size_t line_start =
+                previous_newline == std::string::npos
+                    ? 0
+                    : previous_newline + 1;
+
+            if (line_start < last_newline)
+            {
                 const auto handled = state->handle_line(
                     index,
                     std::string_view(buffer).substr(line_start,
-                                                    chars));
+                                                    last_newline - line_start));
                 if (!handled)
                 {
                     return std::unexpected(handled.error());
                 }
-                line_start = newline + 1;
             }
 
-            if (line_start > 0)
-            {
-                buffer.erase(0, line_start);
-            }
-
+            // All complete lines have been consumed; keep only the trailing
+            // partial line (if any).
+            buffer.erase(0, last_newline + 1);
             return {};
         }
 

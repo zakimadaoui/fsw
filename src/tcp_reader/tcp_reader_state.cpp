@@ -157,8 +157,9 @@ namespace tcp_reader::detail
             return {};
         }
 
+        Value value{parsed, std::string(line)};
         const std::lock_guard lock(values_mutex_);
-        latest_values_[*checked] = Value{parsed, std::string(line)};
+        latest_values_[*checked] = std::move(value);
         return {};
     }
 

@@ -4,6 +4,7 @@
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <expected>
 #include <print>
 #include <string>
@@ -208,6 +209,7 @@ bool SnapshotConsumer::send_udp_message(
 void SnapshotConsumer::operator()(const tcp_reader::CombinedOutputs &snapshot)
 {
     std::println("{}", snapshot.to_json());
+    std::fflush(stdout);
     if (!snapshot.out3.has_value())
     {
         return;

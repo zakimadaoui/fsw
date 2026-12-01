@@ -166,7 +166,7 @@ Extensive unit tests for each functional requirement:
 
 The suite is also run under AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer and ThreadSanitizer via `make check`, which catches memory errors, leaks, undefined behaviour and data races that functional tests would miss.
 
-The tests are run as a GitHub Action and their status can be seen at https://github.com/zakimadaoui/fsw/actions/runs
+The tests are run as a GitHub Action and their status can be seen at https://github.com/zakimadaoui/fsw/actions
 
 **Visualization scripts:** `scripts/plot_tcp.py` plots the live server outputs and computes the approximate frequency at runtime, which is how the waveform shapes and frequencies in the [Answers](#answers) above were confirmed.
 

@@ -54,6 +54,10 @@ namespace tcp_reader
     class TcpReader
     {
     public:
+        // Invoked on the reader's callback thread once per period.
+        //
+        // The callback must not call `stop()` or `wait()` on the reader that
+        // owns it; both join the callback thread and would deadlock on itself.
         using Callback = std::function<void(const CombinedOutputs &)>;
         using Ports = std::array<std::uint16_t, max_ports>;
 
@@ -104,6 +108,10 @@ namespace tcp_reader
         [[nodiscard]] std::expected<void, std::string> start();
 
         // Requests all threads to stop, wakes blocked socket reads, and joins every join handler.
+        //
+        // Must never be called from inside the callback. `stop()` joins the
+        // callback thread, so calling it from the callback would attempt to
+        // join the calling thread itself, which deadlocks.
         void stop();
         void wait();
 

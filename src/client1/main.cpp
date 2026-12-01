@@ -1,5 +1,6 @@
 #include <print>
 #include <chrono>
+#include <cstdio>
 #include <string>
 
 #include "tcp_reader/tcp_reader.hpp"
@@ -13,7 +14,10 @@ int main(int argc, char *argv[])
 
     tcp_reader::TcpReader reader(100ms,
                                  [](const tcp_reader::CombinedOutputs &snapshot)
-                                 { std::println("{}", snapshot.to_json()); },
+                                 {
+                                     std::println("{}", snapshot.to_json());
+                                     std::fflush(stdout);
+                                 },
                                  ip_address);
 
     auto res = reader.start();
