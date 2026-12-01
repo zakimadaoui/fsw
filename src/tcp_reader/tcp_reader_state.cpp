@@ -3,6 +3,7 @@
 #include <charconv>
 #include <chrono>
 #include <cstdint>
+#include <format>
 #include <string>
 #include <string_view>
 #include <sys/socket.h>
@@ -64,14 +65,26 @@ namespace tcp_reader::detail
         return callback_period_;
     }
 
-    std::uint16_t TcpReaderState::port(std::size_t index) const
+    std::expected<std::uint16_t, std::string>
+    TcpReaderState::port(std::size_t index) const
     {
-        return ports_[normalize_index(index)];
+        const auto checked = checked_index(index);
+        if (!checked)
+        {
+            return std::unexpected(checked.error());
+        }
+        return ports_[*checked];
     }
 
-    int TcpReaderState::socket(std::size_t index) const
+    std::expected<int, std::string>
+    TcpReaderState::socket(std::size_t index) const
     {
-        return sockets_[normalize_index(index)];
+        const auto checked = checked_index(index);
+        if (!checked)
+        {
+            return std::unexpected(checked.error());
+        }
+        return sockets_[*checked];
     }
 
     std::string TcpReaderState::ip_address() const
@@ -119,11 +132,18 @@ namespace tcp_reader::detail
         callback_(outputs);
     }
 
-    void TcpReaderState::handle_line(std::size_t index, std::string_view line)
+    std::expected<void, std::string>
+    TcpReaderState::handle_line(std::size_t index, std::string_view line)
     {
+        const auto checked = checked_index(index);
+        if (!checked)
+        {
+            return std::unexpected(checked.error());
+        }
+
         if (line.empty())
         {
-            return;
+            return {};
         }
 
         double parsed = 0.0;
@@ -134,11 +154,12 @@ namespace tcp_reader::detail
         // A malformed packet is not fatal. So in this case we just ignore it
         if (result.ec != std::errc{} || result.ptr != end)
         {
-            return;
+            return {};
         }
 
         const std::lock_guard lock(values_mutex_);
-        latest_values_[normalize_index(index)] = Value{parsed, std::string(line)};
+        latest_values_[*checked] = Value{parsed, std::string(line)};
+        return {};
     }
 
     CombinedOutputs TcpReaderState::take_snapshot()
@@ -172,11 +193,17 @@ namespace tcp_reader::detail
         return runtime_errors_;
     }
 
-    std::size_t TcpReaderState::normalize_index(std::size_t index)
+    std::expected<std::size_t, std::string>
+    TcpReaderState::checked_index(std::size_t index)
     {
-        // Not the most appropriate handling for out of bound index
-        // TODO: make this an error or produce an optional instead
-        return index % static_cast<std::size_t>(max_ports);
+        if (index >= static_cast<std::size_t>(max_ports))
+        {
+            return std::unexpected(
+                std::format("port index {} is out of range [0, {})",
+                            index,
+                            max_ports));
+        }
+        return index;
     }
 
     std::uint64_t TcpReaderState::now_ms()

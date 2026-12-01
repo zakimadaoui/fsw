@@ -8,6 +8,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -43,10 +44,13 @@ namespace tcp_reader::detail
         // simple getters
 
         [[nodiscard]] std::chrono::milliseconds callback_period() const;
-        [[nodiscard]] std::uint16_t port(std::size_t index) const;
+        // Server port and connected socket for the port at `index`.
+        // Returns an error if `index` is not in [0, max_ports).
+        [[nodiscard]] std::expected<std::uint16_t, std::string>
+        port(std::size_t index) const;
+        [[nodiscard]] std::expected<int, std::string>
+        socket(std::size_t index) const;
         [[nodiscard]] std::string ip_address() const;
-        // Connected socket for the port at `index`, or -1 if not connected.
-        [[nodiscard]] int socket(std::size_t index) const;
         [[nodiscard]] bool has_callback() const;
 
         // Whether the user has explicitly requested stopping all background threads of a `TcpReader` or a fatal error
@@ -60,9 +64,11 @@ namespace tcp_reader::detail
 
         void invoke_callback(const CombinedOutputs &outputs) const;
 
-        // Processes a line received from the server
-        // The line will be parsed to a double. If the parsing succeeds, the parsed value will be recorded to `latest_values`
-        void handle_line(std::size_t index, std::string_view line);
+        // Processes a line received from the server.
+        // The line will be parsed to a double. If the parsing succeeds, the parsed value will be recorded to `latest_values`.
+        // Returns an error if `index` is out of range. Malformed or empty lines are silently ignored.
+        [[nodiscard]] std::expected<void, std::string>
+        handle_line(std::size_t index, std::string_view line);
 
         // Creates a snapshot of the most recent recevied values from all server ports
         [[nodiscard]] CombinedOutputs take_snapshot();
@@ -78,7 +84,11 @@ namespace tcp_reader::detail
         [[nodiscard]] std::vector<std::string> errors() const;
 
     private:
-        [[nodiscard]] static std::size_t normalize_index(std::size_t index);
+        // Validates that `index` is in [0, max_ports) and returns it.
+        // An out-of-range index is a hard error: silently wrapping it would
+        // corrupt another port's data.
+        [[nodiscard]] static std::expected<std::size_t, std::string>
+        checked_index(std::size_t index);
         [[nodiscard]] static std::uint64_t now_ms();
 
         std::chrono::milliseconds callback_period_;

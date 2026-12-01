@@ -65,7 +65,7 @@ namespace tcp_reader
             return socket;
         }
 
-        void process_buffer(
+        [[nodiscard]] std::expected<void, std::string> process_buffer(
             const std::shared_ptr<detail::TcpReaderState> &state,
             std::size_t index,
             std::string &buffer)
@@ -81,10 +81,14 @@ namespace tcp_reader
                     break;
                 }
                 auto chars = newline - line_start; // number of characters before the new line
-                state->handle_line(
+                const auto handled = state->handle_line(
                     index,
                     std::string_view(buffer).substr(line_start,
                                                     chars));
+                if (!handled)
+                {
+                    return std::unexpected(handled.error());
+                }
                 line_start = newline + 1;
             }
 
@@ -92,25 +96,44 @@ namespace tcp_reader
             {
                 buffer.erase(0, line_start);
             }
+
+            return {};
         }
 
         // Receives whatever is currently available on one port and records any
         // complete lines into the shared state. Returns false on a fatal error,
-        // which has already been recorded.
-        [[nodiscard]] bool receive_available(
+        // which has already been recorded. State-access errors are returned to
+        // the caller so they can be reported as fatal.
+        [[nodiscard]] std::expected<bool, std::string> receive_available(
             const std::shared_ptr<detail::TcpReaderState> &state,
             std::size_t index,
             std::string &buffer,
             std::array<char, max_receive_bytes> &chunk)
         {
-            const int socket = state->socket(index);
+            const auto port = state->port(index);
+            if (!port)
+            {
+                return std::unexpected(port.error());
+            }
+
+            const auto socket = state->socket(index);
+            if (!socket)
+            {
+                return std::unexpected(socket.error());
+            }
+
             const ssize_t received =
-                ::recv(socket, chunk.data(), chunk.size(), 0);
+                ::recv(*socket, chunk.data(), chunk.size(), 0);
 
             if (received > 0)
             {
                 buffer.append(chunk.data(), static_cast<std::size_t>(received));
-                process_buffer(state, index, buffer);
+
+                const auto processed = process_buffer(state, index, buffer);
+                if (!processed)
+                {
+                    return std::unexpected(processed.error());
+                }
 
                 // The buffer only holds an incomplete trailing line. If that
                 // single line grows past the cap, drop it instead of letting
@@ -130,7 +153,7 @@ namespace tcp_reader
                 {
                     state->record_runtime_error(std::format(
                         "port {}: connection closed by peer",
-                        state->port(index)));
+                        *port));
                 }
                 return false;
             }
@@ -144,7 +167,7 @@ namespace tcp_reader
             {
                 state->record_runtime_error(
                     std::format("port {}: recv() failed: {}",
-                                state->port(index),
+                                *port,
                                 error_message(errno)));
             }
             return false;
@@ -155,11 +178,27 @@ namespace tcp_reader
         void poll_loop(std::shared_ptr<detail::TcpReaderState> state)
         {
             std::array<pollfd, max_ports> fds{};
+            std::array<std::uint16_t, max_ports> ports{};
             for (std::size_t i = 0; i < max_ports; ++i)
             {
-                fds[i].fd = state->socket(i);
+                const auto socket = state->socket(i);
+                if (!socket)
+                {
+                    state->record_runtime_error(socket.error());
+                    return;
+                }
+
+                const auto port = state->port(i);
+                if (!port)
+                {
+                    state->record_runtime_error(port.error());
+                    return;
+                }
+
+                fds[i].fd = *socket;
                 fds[i].events = POLLIN;
                 fds[i].revents = 0;
+                ports[i] = *port;
             }
 
             std::array<std::string, max_ports> buffers{};
@@ -204,7 +243,7 @@ namespace tcp_reader
                         {
                             state->record_runtime_error(std::format(
                                 "port {}: poll() reported an invalid socket",
-                                state->port(i)));
+                                ports[i]));
                         }
                         return;
                     }
@@ -213,8 +252,14 @@ namespace tcp_reader
                     // buffered data and returns 0.
                     if ((revents & (POLLIN | POLLHUP | POLLERR)) != 0)
                     {
-                        if (!receive_available(
-                                state, i, buffers[i], chunk))
+                        const auto received = receive_available(
+                            state, i, buffers[i], chunk);
+                        if (!received)
+                        {
+                            state->record_runtime_error(received.error());
+                            return;
+                        }
+                        if (!*received)
                         {
                             return;
                         }
@@ -360,7 +405,20 @@ namespace tcp_reader
         std::array<int, max_ports> connected{-1, -1, -1};
         for (std::size_t i = 0; i < connected.size(); ++i)
         {
-            const auto result = connect_socket(state_->port(i), *ip_address);
+            const auto port = state_->port(i);
+            if (!port.has_value())
+            {
+                for (const int socket : connected)
+                {
+                    if (socket >= 0)
+                    {
+                        ::close(socket);
+                    }
+                }
+                return std::unexpected(port.error());
+            }
+
+            const auto result = connect_socket(*port, *ip_address);
             if (!result.has_value())
             {
                 for (const int socket : connected)
